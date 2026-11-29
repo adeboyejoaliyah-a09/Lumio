@@ -1,28 +1,38 @@
 import React, { useState } from 'react';
 import { ScreenId } from '../../types';
+import { api, LoginResponse, StudentProfile } from '../../services/api';
 
 interface RegisterScreenProps {
   onNavigate: (screen: ScreenId) => void;
+  onAuthenticated: (token: LoginResponse, user: StudentProfile) => void;
 }
 
-export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigate }) => {
+export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigate, onAuthenticated }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const hasLength = password.length >= 8;
   const hasNumber = /\d/.test(password);
   const hasUpper = /[A-Z]/.test(password);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setTimeout(() => {
+    setError('');
+    try {
+      await api.register({ email, password, full_name: name });
+      const token = await api.login(email, password);
+      const user = await api.getCurrentUser(token.access_token);
+      onAuthenticated(token, user);
+    } catch (registerError) {
+      setError(registerError instanceof Error ? registerError.message : 'Unable to create your account.');
+    } finally {
       setIsSubmitting(false);
-      onNavigate('onboarding-1');
-    }, 1000);
+    }
   };
 
   return (
@@ -151,6 +161,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigate }) =>
               </div>
 
               {/* Form Elements */}
+              {error && (
+                <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                  {error}
+                </div>
+              )}
               <form className="space-y-4" onSubmit={handleSubmit}>
                 {/* Full Name */}
                 <div className="space-y-1">

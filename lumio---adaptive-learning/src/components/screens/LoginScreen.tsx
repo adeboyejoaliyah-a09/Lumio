@@ -1,24 +1,33 @@
 import React, { useState } from 'react';
 import { ScreenId } from '../../types';
+import { api, LoginResponse, StudentProfile } from '../../services/api';
 
 interface LoginScreenProps {
   onNavigate: (screen: ScreenId) => void;
+  onAuthenticated: (token: LoginResponse, user: StudentProfile, remember: boolean) => void;
 }
 
-export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigate }) => {
-  const [email, setEmail] = useState('alex@lumiodesign.com');
-  const [password, setPassword] = useState('••••••••••••');
+export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigate, onAuthenticated }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoggingIn(true);
-    setTimeout(() => {
+    setError('');
+    try {
+      const token = await api.login(email, password);
+      const user = await api.getCurrentUser(token.access_token);
+      onAuthenticated(token, user, remember);
+    } catch (loginError) {
+      setError(loginError instanceof Error ? loginError.message : 'Unable to sign in.');
+    } finally {
       setIsLoggingIn(false);
-      onNavigate('landing');
-    }, 900);
+    }
   };
 
   return (
@@ -50,6 +59,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigate }) => {
 
         {/* Main Authentication Modal Card */}
         <div className="w-full max-w-[460px] bg-white rounded-3xl p-6 sm:p-10 shadow-xl border border-[#eeedf7] relative z-10">
+          {error && (
+            <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+              {error}
+            </div>
+          )}
           <form className="flex flex-col gap-4" onSubmit={handleLogin}>
             {/* Email Input Field */}
             <div className="flex flex-col gap-1.5">

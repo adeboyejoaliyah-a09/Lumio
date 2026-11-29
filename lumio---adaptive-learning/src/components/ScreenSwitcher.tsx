@@ -20,6 +20,7 @@ export const ScreenSwitcher: React.FC<ScreenSwitcherProps> = ({
     { id: 'onboarding-2', label: 'Step 2: Calibration', badge: '2/4', icon: 'tune' },
     { id: 'register', label: 'Create Account', icon: 'person_add' },
     { id: 'login', label: 'Sign In', icon: 'login' },
+    { id: 'dashboard', label: 'Student Dashboard', icon: 'school' },
     { id: 'loading-states', label: 'Cognitive Loading', badge: 'AI Live', icon: 'neurology' },
     { id: 'error-states', label: 'Resilience & Errors', icon: 'shield' },
     { id: 'milestone-states', label: 'Milestones & Mastery', icon: 'workspace_premium' },

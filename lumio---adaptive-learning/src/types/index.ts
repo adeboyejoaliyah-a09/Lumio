@@ -4,6 +4,7 @@ export type ScreenId =
   | 'onboarding-2'
   | 'register'
   | 'login'
+  | 'dashboard'
   | 'loading-states'
   | 'error-states'
   | 'milestone-states'

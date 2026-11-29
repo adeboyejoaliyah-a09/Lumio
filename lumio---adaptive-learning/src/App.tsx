@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScreenId } from './types';
+import { api, clearAuthToken, getAuthToken, LoginResponse, StudentProfile, storeAuthToken } from './services/api';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { ScreenSwitcher } from './components/ScreenSwitcher';
@@ -14,10 +15,39 @@ import { MilestoneTransitionsScreen } from './components/screens/MilestoneTransi
 import { SettingsScreen } from './components/screens/SettingsScreen';
 import { EmptyStatesScreen } from './components/screens/EmptyStatesScreen';
 import { MobileDemoScreen } from './components/screens/MobileDemoScreen';
+import { DashboardScreen } from './components/screens/DashboardScreen';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>('landing');
   const [isMobileFrame, setIsMobileFrame] = useState(false);
+  const [currentUser, setCurrentUser] = useState<StudentProfile | null>(null);
+
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!token) return;
+    void api.getCurrentUser(token).then((user) => {
+      setCurrentUser(user);
+      setCurrentScreen('dashboard');
+    }).catch(() => {
+      clearAuthToken();
+    });
+  }, []);
+
+  const handleAuthenticated = (
+    token: LoginResponse,
+    user: StudentProfile,
+    remember: boolean,
+  ) => {
+    storeAuthToken(token.access_token, remember);
+    setCurrentUser(user);
+    setCurrentScreen('dashboard');
+  };
+
+  const handleLogout = () => {
+    clearAuthToken();
+    setCurrentUser(null);
+    setCurrentScreen('landing');
+  };
 
   // Render the selected screen
   const renderScreen = () => {
@@ -29,9 +59,32 @@ export default function App() {
       case 'onboarding-2':
         return <OnboardingCalibrationScreen onNavigate={setCurrentScreen} />;
       case 'register':
-        return <RegisterScreen onNavigate={setCurrentScreen} />;
+        return (
+          <RegisterScreen
+            onNavigate={setCurrentScreen}
+            onAuthenticated={(token, user) => handleAuthenticated(token, user, true)}
+          />
+        );
       case 'login':
-        return <LoginScreen onNavigate={setCurrentScreen} />;
+        return (
+          <LoginScreen
+            onNavigate={setCurrentScreen}
+            onAuthenticated={handleAuthenticated}
+          />
+        );
+      case 'dashboard':
+        return currentUser ? (
+          <DashboardScreen
+            user={currentUser}
+            onNavigate={setCurrentScreen}
+            onLogout={handleLogout}
+          />
+        ) : (
+          <LoginScreen
+            onNavigate={setCurrentScreen}
+            onAuthenticated={handleAuthenticated}
+          />
+        );
       case 'loading-states':
         return <LoadingSynthesisScreen onNavigate={setCurrentScreen} />;
       case 'error-states':
