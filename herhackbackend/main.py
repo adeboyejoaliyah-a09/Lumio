@@ -22,9 +22,17 @@ app = FastAPI(
 )
 
 # CORS
+allowed_origins = [
+    origin.strip()
+    for origin in settings.CORS_ORIGINS.split(",")
+    if origin.strip()
+]
+if not allowed_origins:
+    raise ValueError("CORS_ORIGINS must contain at least one allowed origin")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
