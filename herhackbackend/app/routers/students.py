@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Optional
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, field_validator
@@ -16,7 +17,7 @@ router = APIRouter(prefix="/api/v1/students", tags=["students"])
 class StudentProfile(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: UUID
     email: str
     full_name: str
     education_level: str

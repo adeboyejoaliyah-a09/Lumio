@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta
 from typing import Optional
+from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -41,7 +42,7 @@ class Token(BaseModel):
     email: str
 
 class UserResponse(BaseModel):
-    id: str
+    id: UUID
     email: str
     full_name: str
     education_level: str
@@ -89,12 +90,11 @@ async def get_current_user(
 
     try:
         payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id: str = payload.get("sub")
-        
-        if user_id is None:
+        subject = payload.get("sub")
+        if subject is None:
             raise credential_exception
-            
-    except JWTError:
+        user_id = UUID(subject)
+    except (JWTError, ValueError, TypeError):
         raise credential_exception
     
     user = db.query(User).filter(User.id == user_id).first()
@@ -154,14 +154,14 @@ async def login(credentials: UserLogin, db: Session = Depends(get_db)):
     
     # Create token
     access_token = create_access_token(
-        data={"sub": user.id},
+        data={"sub": str(user.id)},
         expires_delta=timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
     )
     
     return {
         "access_token": access_token,
         "token_type": "bearer",
-        "user_id": user.id,
+        "user_id": str(user.id),
         "email": user.email
     }
 
@@ -173,7 +173,7 @@ async def verify_token(current_user: User = Depends(get_current_user)):
     Returns: Current user data
     """
     return {
-        "user_id": current_user.id,
+        "user_id": str(current_user.id),
         "email": current_user.email,
         "full_name": current_user.full_name,
         "verified": True
@@ -196,7 +196,7 @@ async def refresh_token(current_user: User = Depends(get_current_user)):
     Returns: New access token
     """
     access_token = create_access_token(
-        data={"sub": current_user.id},
+        data={"sub": str(current_user.id)},
         expires_delta=timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
     )
     

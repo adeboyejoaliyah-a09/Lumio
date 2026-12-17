@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, func
+from sqlalchemy import func
 from sqlalchemy.orm import Session as DBSession
 
 from app.database import get_db

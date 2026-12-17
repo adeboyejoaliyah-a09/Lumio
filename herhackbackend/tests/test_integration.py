@@ -85,7 +85,7 @@ def test_me_requires_bearer_header_not_query_token(client):
 
 def test_me_accepts_a_valid_bearer_token(client):
     user = SimpleNamespace(
-        id="student-123",
+        id="12345678-1234-5678-1234-567812345678",
         email="student@example.com",
         full_name="Test Student",
         education_level="primary_6",
